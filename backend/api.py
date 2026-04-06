@@ -4,15 +4,22 @@ from bottle import get, post, delete, patch
 from bottle import request, response
 from db.config import ServerConfig
 from db.query import Query
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 def start_server(server_config:ServerConfig, queries:Query):
     @get('/')
     def home_page():
-        return static_file(filename='index.html', root='./static')
+        return static_file(filename='index.html', root= str(BASE_DIR /'frontend'/'dist'))
 
     @get('/favicon.ico')
     def icon():
-        return static_file(filename='favicon.png', root='./pics')
+        return static_file(filename='favicon.png', root= str(BASE_DIR /'frontend'/'dist'))
+
+    @get('/assets/<filename>')
+    def static_files(filename:str):
+        return static_file(filename=filename, root= str(BASE_DIR /'frontend'/'dist'/'assets'))
 
     @get('/data/<schema>/<table>')
     def selecting(schema:str, table:str):
@@ -41,7 +48,8 @@ def start_server(server_config:ServerConfig, queries:Query):
     
     @get('/metadata/')
     def get_schemas():
-        schemas = queries.data_fetcher.get_schema_names()
+        raw_schemas = queries.data_fetcher.get_schema_names()
+        schemas = [schema for schema in raw_schemas if schema != "information_schema"]
         return dumps({'schemas' : schemas})
     
     @get('/metadata/<schema>')
